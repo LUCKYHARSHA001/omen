@@ -54,3 +54,59 @@ class OmenChatbotPanel(tk.Frame):
     def _animate_shadow_step(self, target_x):
         diff = target_x - self.current_x
         if abs(diff) > 1:
+            self.current_x += diff * 0.28
+            self.place(x=int(self.current_x), rely=0.0, relheight=1.0, width=self.panel_width)
+            self.master.after(15, lambda: self._animate_shadow_step(target_x))
+        else:
+            self.place(x=target_x, rely=0.0, relheight=1.0, width=self.panel_width)
+            if not self.is_open: self.place_forget()
+
+    def add_message(self, sender, text):
+        is_omen = sender == "OMEN"
+        lbl = tk.Label(self.scroll_frame, text=f"[{sender}]: {text}", font=FONT_TACTICAL, 
+                       fg=OMEN_GLOW if is_omen else OMEN_TEXT, bg=OMEN_BG, justify=LEFT, anchor=W, wraplength=330)
+        lbl.pack(fill=X, anchor=W, pady=6, padx=5)
+        self.canvas.configure(scrollregion=self.canvas.bbox("all"))
+        self.canvas.yview_moveto(1.0)
+
+    def handle_send(self):
+        query = self.entry.get().strip()
+        if not query: return
+        self.add_message("AGENT", query)
+        self.entry.delete(0, tk.END)
+        threading.Thread(target=self.process_query, args=(query,), daemon=True).start()
+
+    def process_query(self, query):
+        time.sleep(0.1)
+        records = self.get_case_data()
+        q = query.lower().strip()
+        
+        # 1. SCOPE GUARDRAIL: Reject out-of-app / general knowledge queries 🛡️
+        out_of_scope_keywords = ["ipl", "weather", "president", "movie", "recipe", "who is", "capital of", "cricket", "score"]
+        if any(keyword in q for keyword in out_of_scope_keywords):
+            res = "🛑 Out of Scope: I am dedicated strictly to OMEN digital forensic tasks and active scan results."
+            self.master.after(0, lambda: self.add_message("OMEN", res))
+            return
+
+        # 2. FLEXIBLE FILE INDEX EXTRACTION (e.g., "1st file", "file 2", "#3", "4") 🔢
+        file_idx = None
+        num_match = re.search(r'(?:file|item|number|specimen|#)?\s*(\d+)(?:st|nd|rd|th)?', q)
+        if num_match:
+            file_idx = int(num_match.group(1)) - 1  # Converted to 0-based index
+
+        # 3. INTENT DETECTION & COMMAND ROUTING 🧠
+
+        # A. GPS / Location Queries
+        if any(kw in q for kw in ["gps", "location", "coordinates", "where", "map", "place", "geo"]):
+            if file_idx is not None:
+                if 0 <= file_idx < len(records):
+                    file_data = records[file_idx]
+                    props = file_data.get("properties", [])
+                    gps_props = [f"{k}: {v}" for k, v in props if any(x in k.lower() for x in ["gps", "location", "lat", "lon"])]
+                    
+                    if gps_props:
+                        res = f"📍 Location Data for File #{file_idx+1}:\n" + "\n".join(gps_props)
+                    else:
+                        res = f"⚠️ File #{file_idx+1} contains no embedded EXIF GPS tags (stripped or unavailable)."
+                else:
+                    res = f"❌ File #{file_idx+1} is out of bounds. Active matrix context contains {len(records)} items."
