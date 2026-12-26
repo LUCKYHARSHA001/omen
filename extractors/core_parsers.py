@@ -102,3 +102,56 @@ class Extractors:
                     props.append(("Image Resolution", f"{img.width} x {img.height} pixels"))
                     props.append(("Color Mode", img.mode))
 
+                with open(file_path, 'rb') as f:
+                    tags = exifread.process_file(f, details=True)
+                    if tags:
+                        for tag, val in tags.items():
+                            if tag not in ['JPEGThumbnail', 'TIFFThumbnail']:
+                                clean_tag = tag.replace('EXIF ', '').replace('Image ', '')
+                                props.append((f"EXIF: {clean_tag}", str(val)))
+
+                        if 'GPS GPSLatitude' in tags and 'GPS GPSLongitude' in tags:
+                            lat = Extractors._convert_to_degrees(tags['GPS GPSLatitude'].values)
+                            lon = Extractors._convert_to_degrees(tags['GPS GPSLongitude'].values)
+                            lat_ref = tags.get('GPS GPSLatitudeRef', 'N').values
+                            lon_ref = tags.get('GPS GPSLongitudeRef', 'E').values
+                            
+                            if lat and lon:
+                                if lat_ref != 'N': lat = -lat
+                                if lon_ref != 'E': lon = -lon
+                                props.append(("GPS Latitude", str(lat)))
+                                props.append(("GPS Longitude", str(lon)))
+                                props.append(("Google Maps Link", f"https://maps.google.com/?q={lat},{lon}"))
+            except Exception as e:
+                props.append(("EXIF Reading Warning", str(e)))
+
+        # 3. PDF DOCUMENT EXTRACTOR
+        elif ext == '.pdf':
+            try:
+                with open(file_path, 'rb') as f:
+                    reader = PyPDF2.PdfReader(f)
+                    props.append(("PDF Page Count", str(len(reader.pages))))
+                    info = reader.metadata
+                    if info:
+                        for k, v in info.items():
+                            props.append((f"PDF Meta: {k.lstrip('/')}", str(v)))
+            except Exception as e:
+                props.append(("PDF Read Error", str(e)))
+
+        # 4. WORD DOCUMENT EXTRACTOR (.docx)
+        elif ext == '.docx':
+            try:
+                doc = docx.Document(file_path)
+                cp = doc.core_properties
+                props.append(("Author / Creator", cp.author or "Unspecified"))
+                props.append(("Last Saved By", cp.last_modified_by or "Unspecified"))
+                props.append(("Created Timestamp", str(cp.created) if cp.created else "Unspecified"))
+            except Exception as e:
+                props.append(("DOCX Read Error", str(e)))
+
+        return {
+            "name": filename,
+            "dir": directory,
+            "path": file_path,
+            "properties": props
+        }
