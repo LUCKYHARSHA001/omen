@@ -28,3 +28,33 @@ class OmenGPSMapView(tk.Toplevel):
         self.map_widget.pack(fill="both", expand=True)
 
         self.map_widget.set_tile_server("https://a.tile.openstreetmap.org/{z}/{x}/{y}.png")
+        
+        # Delay plotting slightly to ensure Tkinter canvas renders properly
+        self.after(500, self.plot_coordinates)
+
+    def plot_coordinates(self):
+        found_pins = 0
+        
+        for item in self.case_db:
+            lat, lon = None, None
+            for k, v in item["properties"]:
+                if k == "GPS Latitude":
+                    try: lat = float(v)
+                    except ValueError: pass
+                elif k == "GPS Longitude":
+                    try: lon = float(v)
+                    except ValueError: pass
+
+            if lat is not None and lon is not None:
+                found_pins += 1
+                # Center map on the GPS coordinates
+                self.map_widget.set_position(lat, lon)
+                self.map_widget.set_zoom(15)
+                # Drop red marker pin on location
+                self.map_widget.set_marker(lat, lon, text=f"📍 Specimen: {item['name']}")
+
+        if found_pins > 0:
+            self.status_lbl.config(text=f"🗺️ SATELLITE MAP — ACTIVE LOCATIONS PLOTTED: {found_pins}")
+        else:
+            self.status_lbl.config(text="⚠️ NO EXIF GPS DATA FOUND IN CURRENT EVIDENCE SESSION")
+            messagebox.showinfo("OMEN GPS Map", "No GPS Latitude/Longitude metadata was found in any ingested image.")
