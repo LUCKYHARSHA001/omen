@@ -200,3 +200,105 @@ class OmenSplashScreen:
             img.putdata(new_data)
             
             w, h = img.size
+            max_size = 230
+            if w > h:
+                new_w = max_size
+                new_h = int(h * (max_size / float(w)))
+            else:
+                new_h = max_size
+                new_w = int(w * (max_size / float(h)))
+                
+            img = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
+            return pygame.image.fromstring(img.tobytes(), img.size, img.mode)
+        except Exception:
+            surf = pygame.Surface((230, 230), pygame.SRCALPHA)
+            pygame.draw.circle(surf, COLOR_WHITE, (115, 115), 95, 4)
+            return surf
+
+    def draw_top_hud(self):
+        """Top Cyber Framework Header 🖥️⚡"""
+        p, clen = 15, 25
+        pygame.draw.lines(self.screen, COLOR_CYAN_GLOW, False, [(p, p + clen), (p, p), (p + clen, p)], 2)
+        pygame.draw.lines(self.screen, COLOR_CYAN_GLOW, False, [(self.width - p - clen, p), (self.width - p, p), (self.width - p, p + clen)], 2)
+
+        title_txt = self.font_main.render("OMEN // FORENSIC ISOLATION OS", True, COLOR_CYAN_BRIGHT)
+        self.screen.blit(title_txt, (p + 35, p + 2))
+
+        stats_txt = self.font_small.render("AIR-GAP: ACTIVE  |  SECURE CORE  |  NET: OFFLINE", True, COLOR_MUTED)
+        self.screen.blit(stats_txt, (self.width - stats_txt.get_width() - p - 35, p + 4))
+
+        pygame.draw.line(self.screen, COLOR_TEAL_DARK, (p + 30, p + 24), (self.width - p - 30, p + 24), 1)
+
+    def run(self):
+        running = True
+        cx, cy = self.width // 2, self.height // 2 - 15
+
+        while running:
+            self.clock.tick(60) # Capped 60 FPS ⚡
+            
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    running = False
+
+            if self.progress < 100:
+                self.progress += 0.45
+            else:
+                pygame.time.delay(300)
+                running = False
+
+            # 1. Void Gradient Background 🌌
+            self.screen.blit(self.bg_gradient, (0, 0))
+
+            # 2. Dense Scrolling Script Walls (Left & Right) 📜💻
+            self.hacker_script.update()
+            self.hacker_script.draw(self.screen)
+
+            # 3. Dark Vignette Depth Mask 🕶️
+            dark_overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+            dark_overlay.fill((1, 3, 6, 175))
+            self.screen.blit(dark_overlay, (0, 0))
+
+            # 4. Rising Embers & Particles 🔥
+            for p in self.particles:
+                p.update()
+                p.draw(self.screen)
+
+            # 5. Top HUD Telemetry 🖥️
+            self.draw_top_hud()
+
+            # 6. Render Pure White Logo ONLY (No Reflection) 🤍
+            logo_rect = self.logo_surf.get_rect(center=(cx, cy))
+            self.screen.blit(self.logo_surf, logo_rect)
+
+            # 7. Laser Scanline Beam ⚡
+            self.scan_y = (self.scan_y + 2.5) % self.height
+            scan_surf = pygame.Surface((self.width, 2), pygame.SRCALPHA)
+            scan_surf.fill((*COLOR_CYAN_GLOW, 150))
+            self.screen.blit(scan_surf, (0, int(self.scan_y)))
+
+            # 8. Terminal HUD Telemetry & Progress Meter 📟
+            prog_txt = self.font_large.render(f"{int(self.progress)}%", True, COLOR_WHITE)
+            self.screen.blit(prog_txt, prog_txt.get_rect(center=(cx, cy + 145)))
+
+            status_str = "EXECUTING EXPLOIT PAYLOADS..." if self.progress < 50 else "OMEN WORKSTATION ONLINE"
+            status_txt = self.font_main.render(f"[►] {status_str}", True, COLOR_CYAN_GLOW)
+            self.screen.blit(status_txt, status_txt.get_rect(center=(cx, cy + 180)))
+
+            # Neon Gradient Progress Bar 🌈⚡
+            pygame.draw.rect(self.screen, COLOR_TEAL_DARK, (cx - 150, cy + 205, 300, 4), border_radius=2)
+            bar_w = int(3 * self.progress)
+            if bar_w > 0:
+                bar_surf = pygame.Surface((bar_w, 4))
+                for bx in range(bar_w):
+                    t = bx / 300.0
+                    r = int(0 * (1 - t) + 180 * t)
+                    g = int(240 * (1 - t) + 255 * t)
+                    b = 255
+                    pygame.draw.line(bar_surf, (r, g, b), (bx, 0), (bx, 3))
+                self.screen.blit(bar_surf, (cx - 150, cy + 205))
+
+            pygame.display.flip()
+
+        pygame.quit()
+        self.root.deiconify()
+        self.on_complete()
