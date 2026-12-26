@@ -91,3 +91,50 @@ class TacticalSonarScanner(tk.Canvas):
         self.create_line(self.cx, self.cy - 85, self.cx, self.cy + 85, fill="#15233B", dash=(2, 4))
 
         # Trigonometric Vector Sweeper 📡
+        rad = math.radians(self.angle)
+        sweep_x = self.cx + 78 * math.cos(rad)
+        sweep_y = self.cy + 78 * math.sin(rad)
+
+        # Radar Sweep Vector
+        self.create_line(self.cx, self.cy, sweep_x, sweep_y, fill="#00D8FF", width=2)
+
+        # Render Active Target Blips 🎯
+        for tx, ty in self.targets:
+            self.create_oval(tx - 3, ty - 3, tx + 3, ty + 3, fill="#00FF66", outline="")
+            self.create_oval(tx - 6, ty - 6, tx + 6, ty + 6, outline="#00FF66", width=1)
+
+        self.angle = (self.angle + 5) % 360
+        self.after(30, self.animate)
+
+
+class ActivityWaveform(tk.Canvas):
+    """Dynamic Real-Time Spectrum Analyzer Bar Graph Visualizer 📊⚡"""
+    def __init__(self, parent, height=40, **kwargs):
+        super().__init__(parent, height=height, bg="#070B14", highlightthickness=0, **kwargs)
+        self.phase = 0
+        self.animate()
+
+    def animate(self):
+        self.delete("all")
+        w = self.winfo_width()
+        h = self.winfo_height()
+        
+        if w > 20:
+            bars = 32
+            bar_width = w / bars
+            for i in range(bars):
+                # Harmonic Sine Wave Function 🌊
+                val = (math.sin(self.phase + (i * 0.4)) + 1) / 2
+                bar_h = val * (h - 8) + 4
+                x0 = i * bar_width + 2
+                y0 = h - bar_h
+                x1 = x0 + bar_width - 3
+                y1 = h
+                self.create_rectangle(x0, y0, x1, y1, fill="#0077B6", outline="")
+
+        self.phase += 0.15
+        self.after(50, self.animate)
+       
+# Legacy Compatibility Layer 🛡️
+CyberPulseRadar = TacticalSonarScanner
+NeonGlitchHeader = DynamicNetworkMesh
