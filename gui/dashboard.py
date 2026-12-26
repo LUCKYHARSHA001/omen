@@ -146,3 +146,78 @@ class OmenDashboard(tk.Frame):
         self.view_metadata = tk.Frame(self.right_container, bg=OMEN_BG)
         self.meta_dump = tk.Text(self.view_metadata, font=FONT_CYBER, bg=OMEN_PANEL, fg=OMEN_TEXT, bd=1, relief="solid", insertbackground=OMEN_GLOW)
         self.meta_dump.pack(fill=BOTH, expand=True)
+        self.meta_dump.tag_config("header", foreground=OMEN_GLOW)
+
+        self.deep_frame = tk.LabelFrame(self.view_metadata, text=" ⚡ CYBER TARGET SINGLE PROBE CHANNEL ⚡ ", font=FONT_TACTICAL, fg=OMEN_GLOW, bg=OMEN_PANEL, bd=1, relief="solid", height=130)
+        self.deep_frame.pack(fill=X, side=BOTTOM, pady=(10, 0))
+        self.deep_frame.pack_propagate(False)
+        self.deep_text = tk.Text(self.deep_frame, bg=OMEN_BG, fg=OMEN_GLOW, font=FONT_CYBER, bd=0)
+        self.deep_text.pack(fill=BOTH, expand=True, padx=8, pady=8)
+
+        # View 3: Correlations
+        self.view_correlations = tk.Frame(self.right_container, bg=OMEN_BG)
+        filter_row = tk.Frame(self.view_correlations, bg=OMEN_BG)
+        filter_row.pack(fill=X, side=TOP, pady=(0, 10))
+        
+        tk.Label(filter_row, text="CROSS-MATCH BY:", font=FONT_TACTICAL, fg=OMEN_TEXT, bg=OMEN_BG).pack(side=LEFT, padx=(0, 10))
+        for filter_label, f_id in [("📅 DATE MATCHES", "Date"), ("👤 AUTHOR / ARTIST", "Author"), ("📁 SHARED FOLDERS", "Dir")]:
+            btn = tk.Button(filter_row, text=filter_label, font=FONT_TACTICAL, bg=OMEN_PANEL, fg=OMEN_GLOW, bd=1, relief="solid", padx=8, pady=4, activebackground=OMEN_PINK)
+            btn.pack(side=LEFT, padx=5)
+            btn.bind("<Button-1>", lambda e, f=f_id: self.change_correlation_filter(f))
+
+        self.corr_txt = tk.Text(self.view_correlations, font=FONT_CYBER, bg=OMEN_PANEL, fg=OMEN_GLOW, bd=1, relief="solid", insertbackground=OMEN_GLOW)
+        self.corr_txt.pack(fill=BOTH, expand=True)
+
+        # View 4: Settings
+        self.view_settings = tk.Frame(self.right_container, bg=OMEN_BG)
+        self.setting_frame = tb.LabelFrame(self.view_settings, text=" CYBER CORE CONFIGURATION ⚙️ ", bootstyle="dark", padding=20)
+        self.setting_frame.pack(fill=BOTH, expand=True)
+        tk.Label(self.setting_frame, text="⚡ OMEN CYBER NET ENGINE IS LOCKED TO MAXIMUM PERFORMANCE MODE ⚡", font=FONT_TACTICAL, fg=OMEN_GLOW, bg=OMEN_PANEL).pack(anchor=W, pady=15)
+
+        # Bottom System Log Monitor
+        self.log_frame = tk.LabelFrame(self.right_container, text=" RECENT FORENSIC TRACE ENGINE LOGS 📜 ", font=FONT_TACTICAL, fg=OMEN_GLOW, bg=OMEN_PANEL, bd=1, relief="solid", height=120)
+        self.log_frame.pack(fill=X, side=BOTTOM, pady=(10, 0))
+        self.log_frame.pack_propagate(False)
+        self.log_text = tk.Text(self.log_frame, bg=OMEN_BG, fg=OMEN_SUBTEXT, font=("Courier New", 9), bd=0, state=DISABLED)
+        self.log_text.pack(fill=BOTH, expand=True, padx=8, pady=8)
+
+        self.chatbot = OmenChatbotPanel(self, self.get_table_rows, self.trigger_deep_search_display)
+        self.show_intended_view()
+
+    def scroll_to_top(self):
+        self.dash_list.see("1.0")
+        self.meta_dump.see("1.0")
+        self.corr_txt.see("1.0")
+
+    def open_map_view(self):
+        if not self.loaded_cases_db:
+            messagebox.showwarning("OMEN GPS Map 🗺️", "No evidence files ingested yet!")
+            return
+        OmenGPSMapView(self.root, self.loaded_cases_db)
+
+    def export_pdf(self):
+        if not self.loaded_cases_db:
+            messagebox.showwarning("OMEN PDF Generator 📄", "No evidence matrix available to export.")
+            return
+        out = filedialog.asksaveasfilename(defaultextension=".pdf", filetypes=[("PDF Document", "*.pdf")], title="Save Forensic PDF Report")
+        if out:
+            success, msg = ForensicReportGenerator.generate_pdf_report(self.loaded_cases_db, out)
+            if success: messagebox.showinfo("OMEN Report Engine 🌟", msg)
+            else: messagebox.showerror("OMEN Report Engine ❌", f"Failed: {msg}")
+
+    def export_csv(self):
+        if not self.loaded_cases_db:
+            messagebox.showwarning("OMEN CSV Generator 📊", "No evidence matrix available to export.")
+            return
+        out = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("CSV Matrix File", "*.csv")], title="Save CSV Evidence Dump")
+        if out:
+            success, msg = ForensicReportGenerator.export_csv(self.loaded_cases_db, out)
+            if success: messagebox.showinfo("OMEN Matrix Engine 🌟", msg)
+            else: messagebox.showerror("OMEN Matrix Engine ❌", f"Failed: {msg}")
+
+    def setup_drag_and_drop(self):
+        try:
+            self.root.drop_target_register(DND_FILES)
+            self.root.dnd_bind('<<Drop>>', self.handle_dropped_files)
+        except Exception as e:
+            self.write_to_log(f"[!] Drag & drop registration notice: {e}")
