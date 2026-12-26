@@ -58,3 +58,64 @@ def get_offline_location_info(lat, lon):
 class OmenOfflineApp:
     def __init__(self, root, tile_db_path=None):
         self.root = root
+        self.root.title("OMEN // Forensic Suite - Air-Gapped Mode")
+        self.root.geometry("900x700")
+        
+        # Header / Status Frame
+        self.status_label = tk.Label(
+            root, 
+            text="🛡️ OMEN Offline Mode Active | Ready for Image Analysis", 
+            font=("Arial", 12, "bold"), 
+            bg="#1e1e1e", 
+            fg="#00ffcc",
+            pady=10
+        )
+        self.status_label.pack(fill=tk.X)
+
+        # Interactive Map View Widget
+        if tile_db_path and os.path.exists(tile_db_path):
+            # Load pre-downloaded offline tiles from a local SQLite database
+            self.map_widget = tkintermapview.TkinterMapView(
+                root, 
+                width=800, 
+                height=500, 
+                database_path=tile_db_path
+            )
+        else:
+            # Standard View (Will try offline cached tiles if available)
+            self.map_widget = tkintermapview.TkinterMapView(root, width=800, height=500)
+            
+        self.map_widget.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+
+    def analyze_image(self, image_path):
+        """Processes an image file offline and plots it on the map."""
+        coords, message = extract_exif_gps(image_path)
+        
+        if coords:
+            lat, lon = coords
+            # Get human-readable offline location
+            location_text = get_offline_location_info(lat, lon)
+            
+            # Plot location on OMEN map
+            self.map_widget.set_position(lat, lon)
+            self.map_widget.set_zoom(12)
+            self.map_widget.set_marker(lat, lon, text=f"Evidence Location:\n{location_text}")
+            
+            self.status_label.config(
+                text=f"🟢 EXIF Found: {lat:.4f}, {lon:.4f} | {location_text}", 
+                fg="#00ff00"
+            )
+        else:
+            self.status_label.config(
+                text=f"🛑 Analysis Result: {message}", 
+                fg="#ff3333"
+            )
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = OmenOfflineApp(root)
+    
+    # Test on a file (replace with your local image path)
+    # app.analyze_image("sample_photo.jpg")
+    
+    root.mainloop()
