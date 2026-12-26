@@ -44,3 +44,50 @@ class DynamicNetworkMesh(tk.Canvas):
             for i in range(len(self.nodes)):
                 n1 = self.nodes[i]
                 for j in range(i + 1, len(self.nodes)):
+                    n2 = self.nodes[j]
+                    dx = n1['x'] - n2['x']
+                    dy = n1['y'] - n2['y']
+                    dist = math.sqrt(dx * dx + dy * dy)
+
+                    if dist < self.max_dist:
+                        # Dynamic Alpha Line Simulation via Tactical Blue Palette
+                        intensity = int(255 * (1.0 - (dist / self.max_dist)))
+                        color_hex = f"#00{intensity:02x}ff" if intensity > 80 else "#002b4d"
+                        self.create_line(n1['x'], n1['y'], n2['x'], n2['y'], fill=color_hex, width=1)
+
+            # Render Nodes 🟢
+            for node in self.nodes:
+                r = node['radius']
+                self.create_oval(node['x']-r, node['y']-r, node['x']+r, node['y']+r, fill="#00D8FF", outline="")
+
+        self.after(35, self.animate)
+
+
+class TacticalSonarScanner(tk.Canvas):
+    """Tactical Radar Sweep Engine with Ping Blips & Vector Crosshairs 🎯⚡"""
+    def __init__(self, parent, width=220, height=180, **kwargs):
+        super().__init__(parent, width=width, height=height, bg="#0B101D", highlightthickness=0, **kwargs)
+        self.angle = 0
+        self.w, self.h = width, height
+        self.cx, self.cy = width // 2, height // 2
+        
+        # Target Blip Coordinates 📍
+        self.targets = [
+            (self.cx + 40, self.cy - 30),
+            (self.cx - 50, self.cy + 25),
+            (self.cx + 20, self.cy + 45)
+        ]
+        self.animate()
+
+    def animate(self):
+        self.delete("all")
+        
+        # Concentric Calibration Grids 📐
+        for r in [25, 50, 75]:
+            self.create_oval(self.cx - r, self.cy - r, self.cx + r, self.cy + r, outline="#1E293B", width=1)
+
+        # Crosshairs 🎯
+        self.create_line(self.cx - 85, self.cy, self.cx + 85, self.cy, fill="#15233B", dash=(2, 4))
+        self.create_line(self.cx, self.cy - 85, self.cx, self.cy + 85, fill="#15233B", dash=(2, 4))
+
+        # Trigonometric Vector Sweeper 📡
