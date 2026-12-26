@@ -295,3 +295,77 @@ and automated correlation mapping into a unified tactical dashboard.
 ------------------------------------------------------------------------
 1. Multi-Target Ingestion:
    - Drag & drop or batch select individual files or entire directory trees.
+   - Multithreaded background worker prevents UI freezing during massive scans.
+
+2. Comprehensive Metadata Extraction:
+   - Media (JPEG, PNG, MP4, MP3): Camera make/model, ISO, GPS tags, timestamps.
+   - Documents (PDF, DOCX): Author, creation/modification dates, page counts.
+   - System Artifacts: SHA-256 / MD5 hashing, file permissions, structural attributes.
+
+3. Interactive Correlation Engine:
+   - Link cross-case specimens by overlapping timestamp vectors, author signatures, 
+     or directory origins to identify hidden connections.
+
+4. GPS Mapping & Visual Tracking:
+   - Automatically plots extracted geotags on interactive map overlays using OpenStreetMap.
+
+5. Tactical AI Assistant (Cyber AI Net):
+   - Integrated offline/local query engine to search through ingested evidence, 
+     summarize findings, and isolate key targets automatically.
+
+6. Evidence Export Engine:
+   - Export structured forensic case notes directly into professional PDF reports 
+     or raw CSV data matrices for court presentation or further processing.
+
+========================================================================
+                        DEVELOPER CREDENTIALS
+========================================================================
+👨‍💻 DEVELOPER NAME : M.Mahendra Dhoni
+🆔 EMPLOYEE / ST ID: ST#IS#9771
+========================================================================"""
+
+        info_text.insert(END, details)
+        info_text.config(state=DISABLED)
+
+        close_btn = tk.Button(info_win, text="CLOSE MATRIX MANIFEST ❌", font=FONT_TACTICAL, bg=OMEN_PINK, fg="#FFFFFF", bd=0, command=info_win.destroy)
+        close_btn.pack(pady=(0, 15), ipady=6, ipadx=20)
+
+    def change_correlation_filter(self, chosen_filter):
+        self.corr_filter = chosen_filter
+        self.run_correlations_logic()
+
+    def show_intended_view(self):
+        self.view_dashboard.pack_forget()
+        self.view_metadata.pack_forget()
+        self.view_correlations.pack_forget()
+        self.view_settings.pack_forget()
+
+        if self.current_mode == "Dashboard": self.view_dashboard.pack(fill=BOTH, expand=True)
+        elif self.current_mode == "Metadata": self.view_metadata.pack(fill=BOTH, expand=True)
+        elif self.current_mode == "Correlations": self.view_correlations.pack(fill=BOTH, expand=True); self.run_correlations_logic()
+        elif self.current_mode == "Settings": self.view_settings.pack(fill=BOTH, expand=True)
+        
+        self.lbl_status.config(text=f"ACTIVE NODE:\n{self.current_mode.upper()}\n\nNODES: {len(self.loaded_cases_db)}")
+
+    def switch_tab_mode(self, target_mode):
+        self.current_mode = target_mode
+        self.show_intended_view()
+
+    def run_correlations_logic(self):
+        self.corr_txt.delete("1.0", END)
+        tracker = {}
+
+        self.corr_txt.insert(END, f"[+] ACTIVE CORRELATION SCOPE FILTER: BY {self.corr_filter.upper()} 🔗\n\n")
+
+        for f in self.loaded_cases_db:
+            file_name = f.get("name", "Unknown Specimen")
+            for k, v in f.get("properties", []):
+                k_str = str(k).strip()
+                k_lower = k_str.lower()
+                v_str = str(v).strip()
+
+                if not v_str or "unspecified" in v_str.lower():
+                    continue
+
+                if self.corr_filter == "Date":
+                    if any(term in k_lower for term in ["date", "time", "created", "modified", "timestamp", "change", "access"]):
