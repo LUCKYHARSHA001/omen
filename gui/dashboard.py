@@ -369,3 +369,78 @@ and automated correlation mapping into a unified tactical dashboard.
 
                 if self.corr_filter == "Date":
                     if any(term in k_lower for term in ["date", "time", "created", "modified", "timestamp", "change", "access"]):
+                        match_iso = re.search(r'(\d{4})[-:/](\d{2})[-:/](\d{2})', v_str)
+                        match_dmy = re.search(r'(\d{2})[-:/](\d{2})[-:/](\d{4})', v_str)
+                        
+                        date_key = None
+                        if match_iso:
+                            date_key = f"{match_iso.group(1)}-{match_iso.group(2)}-{match_iso.group(3)}"
+                        elif match_dmy:
+                            date_key = f"{match_dmy.group(3)}-{match_dmy.group(2)}-{match_dmy.group(1)}"
+                            
+                        if date_key:
+                            if date_key not in tracker:
+                                tracker[date_key] = set()
+                            tracker[date_key].add((file_name, k_str))
+
+                elif self.corr_filter == "Author":
+                    if any(term in k_lower for term in ["author", "artist", "creator", "owner", "user", "xpauthor"]):
+                        tokens = [t.strip() for t in v_str.split(",") if t.strip() and "unspecified" not in t.lower()]
+                        for token in tokens:
+                            if token not in tracker:
+                                tracker[token] = set()
+                            tracker[token].add((file_name, k_str))
+
+                elif self.corr_filter == "Dir":
+                    if any(term in k_lower for term in ["directory", "dir", "path", "folder"]):
+                        if v_str not in tracker:
+                            tracker[v_str] = set()
+                        tracker[v_str].add((file_name, k_str))
+
+        found = False
+        for key, linked_items in tracker.items():
+            if len(linked_items) > 1:
+                total_count = len(linked_items)
+                self.corr_txt.insert(END, f"🚨 [MATCH ATTR - {self.corr_filter.upper()}]: Overlapping Signature Vector Found [{key}] ({total_count} Tag Matches) 📊\n")
+                
+                sorted_items = sorted(list(linked_items), key=lambda x: x[0])
+                for idx, (fn, tag_name) in enumerate(sorted_items, 1):
+                    self.corr_txt.insert(END, f"   [{idx:02d}/{total_count:02d}] Node: {fn}  ---> [Tag: {tag_name}]\n")
+                    
+                self.corr_txt.insert(END, "\n")
+                found = True
+                
+        if not found: 
+            self.corr_txt.insert(END, f"[+] Analysis sweep clear. Zero matching crossing connections found by {self.corr_filter}. ✨\n")
+
+    def trigger_deep_search_display(self, file_meta_struct):
+        if self.current_mode != "Metadata": self.switch_tab_mode("Metadata")
+        self.deep_text.config(state=NORMAL)
+        self.deep_text.delete("1.0", END)
+        self.deep_text.insert(END, f"🎯 ISOLATED TRACE FOCUS SPECIMEN MAP: {file_meta_struct['name'].upper()} ⚡\n")
+        self.deep_text.insert(END, "="*60 + "\n")
+        for k, v in file_meta_struct["properties"]:
+            self.deep_text.insert(END, f" -> {k:<38}: {v}\n")
+
+    def clear_session_data(self):
+        self.loaded_cases_db.clear()
+        self.dash_list.delete("1.0", END)
+        self.meta_dump.delete("1.0", END)
+        self.corr_txt.delete("1.0", END)
+        self.deep_text.delete("1.0", END)
+        self.write_to_log("[-] [FLUSH] Session matrix databases cleared safely. 🧹")
+        self.show_intended_view()
+        messagebox.showinfo("OMEN Engine 🧹", "Active specimen matrix successfully cleared.")
+
+    def write_to_log(self, message):
+        self.log_text.config(state=NORMAL)
+        self.log_text.insert(END, f"{message}\n")
+        self.log_text.see(END)
+        self.log_text.config(state=DISABLED)
+
+    def scan_finished(self, aborted=False): 
+        self.root.after(0, lambda: self.write_to_log("[+] Matrix ingestion scan completed successfully. 🎉"))
+        
+    def abort_scan(self): self.scan_state["stop_requested"] = True
+    def toggle_chat(self): self.chatbot.toggle_panel()
+    def get_table_rows(self): return self.loaded_cases_db
