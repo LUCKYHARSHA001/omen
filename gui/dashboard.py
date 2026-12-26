@@ -221,3 +221,77 @@ class OmenDashboard(tk.Frame):
             self.root.dnd_bind('<<Drop>>', self.handle_dropped_files)
         except Exception as e:
             self.write_to_log(f"[!] Drag & drop registration notice: {e}")
+
+    def handle_dropped_files(self, event):
+        raw_paths = self.root.tk.splitlist(event.data)
+        if raw_paths:
+            self.write_to_log(f"[+] Dropped target batch received: {len(raw_paths)} items. 📥")
+            self.start_scan_thread(raw_paths)
+
+    def select_files(self):
+        f_types = [("All Files", "*.*"), ("Media / Docs Targets", "*.jpg *.jpeg *.png *.pdf *.docx *.mp3 *.mp4")]
+        targets = filedialog.askopenfilenames(title="Ingest Evidence Targets Matrix", filetypes=f_types)
+        if targets:
+            self.start_scan_thread(targets)
+
+    def select_folder(self):
+        target_dir = filedialog.askdirectory(title="Select Root Evidence Directory")
+        if target_dir:
+            self.start_scan_thread([target_dir])
+
+    def start_scan_thread(self, targets):
+        self.scan_state["stop_requested"] = False
+        scanner = ShroudedScanner(self.safe_process_incoming_payload, self.scan_finished, self.scan_state)
+        threading.Thread(target=scanner.scan_target, args=(targets,), daemon=True).start()
+
+    def safe_process_incoming_payload(self, metadata, current, total):
+        self.root.after(0, lambda: self.process_incoming_payload(metadata, current, total))
+
+    def process_incoming_payload(self, metadata, current, total):
+        self.loaded_cases_db.append(metadata)
+        
+        self.dash_list.insert(END, f"[{len(self.loaded_cases_db):03d}] Node: {metadata['name']}\n      ↳ Path: {metadata['dir']}\n\n")
+        self.dash_list.see(END)
+
+        self.meta_dump.insert(END, f"📁 FILE NODE [{len(self.loaded_cases_db):02d}]: {metadata['name'].upper()}\n", "header")
+        for k, v in metadata["properties"]:
+            self.meta_dump.insert(END, f"   -> {k:<38}: {v}\n")
+        self.meta_dump.insert(END, "\n" + "-"*80 + "\n\n")
+        self.meta_dump.see(END)
+
+        self.write_to_log(f"[!] Ingested: {metadata['name']} ⚡")
+        self.lbl_status.config(text=f"ACTIVE NODE:\n{self.current_mode.upper()}\n\nNODES: {len(self.loaded_cases_db)}")
+
+    def open_info_dialog(self):
+        info_win = tk.Toplevel(self.root)
+        info_win.title("OMEN // SYSTEM INFORMATION & BLUEPRINT ℹ️")
+        info_win.geometry("800x650")
+        info_win.configure(bg=OMEN_BG)
+        info_win.transient(self.root)
+        info_win.grab_set()
+
+        sw = info_win.winfo_screenwidth()
+        sh = info_win.winfo_screenheight()
+        info_win.geometry(f"800x650+{int((sw-800)/2)}+{int((sh-650)/2)}")
+
+        lbl_header = tk.Label(info_win, text="⚡ OMEN CYBER NET SUITE ⚡", font=FONT_HEAVY, fg=OMEN_GLOW, bg=OMEN_BG, pady=10)
+        lbl_header.pack(fill=X)
+
+        info_text = tk.Text(info_win, bg=OMEN_PANEL, fg=OMEN_TEXT, font=("Courier New", 9), bd=1, relief="solid", padx=15, pady=15, wrap="word")
+        info_text.pack(fill=BOTH, expand=True, padx=20, pady=(0, 15))
+
+        details = """========================================================================
+                      SYSTEM MANIFEST & OPERATIONAL GUIDE 🚀
+========================================================================
+
+📌 WHAT IS THIS APP?
+------------------------------------------------------------------------
+OMEN Cyber Net Suite is an advanced, lightweight Python-based 
+Digital Forensics & Incident Response (DFIR) artifact analyzer. It combines 
+multithreaded file parsing, EXIF data extraction, cryptographic hashing, 
+and automated correlation mapping into a unified tactical dashboard.
+
+🚀 KEY FEATURES & CAPABILITIES
+------------------------------------------------------------------------
+1. Multi-Target Ingestion:
+   - Drag & drop or batch select individual files or entire directory trees.
