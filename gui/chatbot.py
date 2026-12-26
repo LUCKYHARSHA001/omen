@@ -1,0 +1,56 @@
+import tkinter as tk
+from tkinter import *
+import ttkbootstrap as tb
+from gui.styles import *
+import threading
+import time
+import re
+
+class OmenChatbotPanel(tk.Frame):
+    def __init__(self, parent, get_case_data_callback, deep_search_trigger):
+        super().__init__(parent, bg=OMEN_PANEL, bd=1, relief="solid")
+        self.get_case_data = get_case_data_callback
+        self.deep_search = deep_search_trigger
+        self.is_open = False
+        self.panel_width = 360
+        self.current_x = 1500 
+        self.setup_ui()
+
+    def setup_ui(self):
+        header = tk.Frame(self, bg=OMEN_PURPLE, pady=12)
+        header.pack(fill=X, side=TOP)
+        
+        tk.Label(header, text="🔮 OMEN TACTICAL ARCHIVE AI", font=FONT_SUB, fg=OMEN_TEXT, bg=OMEN_PURPLE).pack(side=LEFT, padx=12)
+        close_btn = tk.Button(header, text="×", font=("Helvetica", 14, "bold"), fg=OMEN_TEXT, bg=OMEN_PURPLE, bd=0, command=self.toggle_panel)
+        close_btn.pack(side=RIGHT, padx=10)
+
+        self.canvas = tk.Canvas(self, bg=OMEN_BG, bd=0, highlightthickness=0)
+        self.scroll_frame = tk.Frame(self.canvas, bg=OMEN_BG)
+        self.canvas.pack(side=TOP, fill=BOTH, expand=True, padx=5, pady=5)
+        self.canvas.create_window((0, 0), window=self.scroll_frame, anchor="nw")
+
+        input_frame = tb.Frame(self, bootstyle="dark", padding=10)
+        input_frame.pack(fill=X, side=BOTTOM)
+        
+        self.entry = tk.Entry(input_frame, bg=OMEN_BG, fg=OMEN_GLOW, insertbackground=OMEN_GLOW, bd=1, font=FONT_TACTICAL)
+        self.entry.pack(side=LEFT, fill=X, expand=True, padx=(0, 5), ipady=6)
+        self.entry.bind("<Return>", lambda e: self.handle_send())
+        
+        send_btn = tk.Button(input_frame, text="SNIFF", font=FONT_TACTICAL, bg=OMEN_PURPLE, fg=OMEN_TEXT, bd=0, command=self.handle_send)
+        send_btn.pack(side=RIGHT, ipady=4, ipadx=10)
+
+        self.add_message("OMEN", "System online. Ask about 'total files', 'correlations', or request metadata/GPS (e.g., 'give gps for file 2', 'show 1st file metadata').")
+
+    def toggle_panel(self):
+        parent_width = self.master.winfo_width()
+        target_x = (parent_width - self.panel_width) if not self.is_open else parent_width
+        self.is_open = not self.is_open
+        if self.is_open:
+            self.lift()
+            self.place(x=parent_width, rely=0.0, relheight=1.0, width=self.panel_width)
+            self.current_x = parent_width
+        self._animate_shadow_step(target_x)
+
+    def _animate_shadow_step(self, target_x):
+        diff = target_x - self.current_x
+        if abs(diff) > 1:
