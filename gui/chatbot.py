@@ -110,3 +110,60 @@ class OmenChatbotPanel(tk.Frame):
                         res = f"⚠️ File #{file_idx+1} contains no embedded EXIF GPS tags (stripped or unavailable)."
                 else:
                     res = f"❌ File #{file_idx+1} is out of bounds. Active matrix context contains {len(records)} items."
+            elif len(records) == 1:
+                # Auto-default to single loaded file if no index specified
+                props = records[0].get("properties", [])
+                gps_props = [f"{k}: {v}" for k, v in props if any(x in k.lower() for x in ["gps", "location", "lat", "lon"])]
+                if gps_props:
+                    res = "📍 Location Data for loaded file:\n" + "\n".join(gps_props)
+                else:
+                    res = "⚠️ Loaded file contains no embedded EXIF GPS tags."
+            else:
+                res = "📍 Please specify a file number (e.g., 'give gps location for file 2' or 'where was 1st file taken?')."
+
+        # B. Metadata / Property Inspection
+        elif any(kw in q for kw in ["metadata", "exif", "details", "info", "show", "properties", "inspect"]):
+            if file_idx is not None:
+                if 0 <= file_idx < len(records):
+                    self.master.after(0, lambda: self.deep_search(records[file_idx]))
+                    res = f"🎯 Target located. STANDALONE FOCUS injected for File #{file_idx+1} under Metadata Module."
+                else:
+                    res = f"Boundary warning. Active matrix context contains only {len(records)} items."
+            elif len(records) == 1:
+                self.master.after(0, lambda: self.deep_search(records[0]))
+                res = "🎯 Focus injected for active standalone file under Metadata Module."
+            else:
+                res = "To display a target standalone, specify a file number (e.g., 'show me 2nd file metadata')."
+
+        # C. Total Files & Repository Summary
+        elif any(kw in q for kw in ["total files", "how many files", "summary", "count", "overview", "total"]):
+            res = f"📊 The current active session repository context has completely ingested and mapped {len(records)} standalone evidence files."
+
+        # D. Correlation Sweeps
+        elif any(kw in q for kw in ["correlated", "correlations", "links", "overlap", "intersect"]):
+            dates, authors = {}, {}
+            for f in records:
+                for k, v in f.get("properties", []):
+                    if "Timestamp" in k and re.match(r'^\d{4}', str(v)): 
+                        dates[str(v)[:10]] = dates.get(str(v)[:10], 0) + 1
+                    if "Author" in k and "Not Specified" not in str(v): 
+                        authors[str(v)] = authors.get(str(v), 0) + 1
+            
+            d_links = sum(1 for d in dates.values() if d > 1)
+            a_links = sum(1 for a in authors.values() if a > 1)
+            res = f"Correlation analysis sweeps show: Found {d_links} overlapping creation dates and {a_links} intersecting media authors across specimens."
+
+        # E. General OMEN Assistant Help
+        elif any(kw in q for kw in ["help", "commands", "what can you do"]):
+            res = (
+                "🔮 OMEN AI Capabilities:\n"
+                "• GPS / Location: 'give gps for file 2', 'where is 1st file'\n"
+                "• Metadata Inspection: 'show 3rd file metadata', 'details for file 1'\n"
+                "• Session Stats: 'total files', 'correlations'"
+            )
+
+        # F. App Fallback
+        else:
+            res = "Context captured. Ask me about 'total files', 'correlations', or request details/location for a file number."
+
+        self.master.after(0, lambda: self.add_message("OMEN", res))
