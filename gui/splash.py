@@ -99,3 +99,104 @@ class SubpixelEmberParticle:
         self.w = w
         self.h = h
         self.reset(bottom=False)
+
+    def reset(self, bottom=True):
+        self.x = float(random.randint(0, self.w))
+        self.y = float(random.randint(self.h - 20, self.h) if bottom else random.randint(0, self.h))
+        self.vx = random.uniform(-0.5, 0.5)
+        self.vy = random.uniform(-1.0, -2.8)
+        self.size = random.uniform(1.2, 3.2)
+        self.alpha = float(random.randint(100, 255))
+        self.fade_speed = random.uniform(0.8, 2.2)
+        self.phase = random.uniform(0, math.pi * 2)
+
+    def update(self):
+        self.phase += 0.04
+        self.x += self.vx + math.sin(self.phase) * 0.5
+        self.y += self.vy
+        self.alpha -= self.fade_speed
+        if self.alpha <= 0 or self.y < 0:
+            self.reset(bottom=True)
+
+    def draw(self, surface):
+        s = pygame.Surface((int(self.size * 2 + 2), int(self.size * 2 + 2)), pygame.SRCALPHA)
+        ratio = max(0.0, min(1.0, self.y / self.h))
+        r = int(0 * (1 - ratio) + 180 * ratio)
+        g = int(240 * (1 - ratio) + 250 * ratio)
+        b = 255
+        color = (r, g, b, int(self.alpha))
+        pygame.draw.circle(s, color, (int(self.size + 1), int(self.size + 1)), self.size)
+        surface.blit(s, (int(self.x), int(self.y)), special_flags=pygame.BLEND_ADD)
+
+class OmenSplashScreen:
+    def __init__(self, root, on_complete):
+        self.root = root
+        self.on_complete = on_complete
+        
+        self.root.withdraw()
+        
+        pygame.init()
+        pygame.font.init()
+        
+        self.width, self.height = 800, 540
+        self.screen = pygame.display.set_mode((self.width, self.height), pygame.NOFRAME)
+        pygame.display.set_caption("OMEN // PROTOCOL INITIALIZATION")
+        
+        self.clock = pygame.time.Clock()
+        self.font_main = pygame.font.SysFont("Consolas", 13, bold=True)
+        self.font_small = pygame.font.SysFont("Consolas", 10, bold=True)
+        self.font_code = pygame.font.SysFont("Consolas", 11)
+        self.font_large = pygame.font.SysFont("Consolas", 26, bold=True)
+
+        self.hacker_script = DualColumnHackerScript(self.font_code, self.width, self.height)
+        self.particles = [SubpixelEmberParticle(self.width, self.height) for _ in range(140)]
+        
+        # Smooth Vertical Gradient 🌌
+        self.bg_gradient = pygame.Surface((self.width, self.height))
+        for y in range(self.height):
+            interp = y / self.height
+            r = int(COLOR_BG_TOP[0] * (1 - interp) + COLOR_BG_BOT[0] * interp)
+            g = int(COLOR_BG_TOP[1] * (1 - interp) + COLOR_BG_BOT[1] * interp)
+            b = int(COLOR_BG_TOP[2] * (1 - interp) + COLOR_BG_BOT[2] * interp)
+            pygame.draw.line(self.bg_gradient, (r, g, b), (0, y), (self.width, y))
+
+        self.logo_surf = self.load_white_logo()
+        self.progress = 0.0
+        self.scan_y = 0.0
+        self.run()
+
+    def load_white_logo(self):
+        """Loads logo with perfect aspect ratio and pure white pixels ⚪"""
+        possible_paths = [
+            os.path.join("gui", "logo.png.jpeg"),
+            os.path.join("gui", "logo.png"),
+            os.path.join("gui", "logo.jpeg"),
+            os.path.join("gui", "logo.jpg"),
+        ]
+        
+        logo_path = None
+        for path in possible_paths:
+            if os.path.exists(path):
+                logo_path = path
+                break
+
+        if not logo_path:
+            surf = pygame.Surface((230, 230), pygame.SRCALPHA)
+            pygame.draw.circle(surf, COLOR_WHITE, (115, 115), 95, 4)
+            return surf
+
+        try:
+            img = Image.open(logo_path).convert("RGBA")
+            datas = img.getdata()
+            new_data = []
+            
+            for item in datas:
+                if item[0] < 40 and item[1] < 40 and item[2] < 40:
+                    new_data.append((0, 0, 0, 0))
+                else:
+                    alpha = item[3] if len(item) > 3 else 255
+                    new_data.append((255, 255, 255, alpha))
+                    
+            img.putdata(new_data)
+            
+            w, h = img.size
